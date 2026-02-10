@@ -1,3 +1,55 @@
+class Book {
+	constructor({ title, author, pages, isRead }) {
+		this.id = crypto.randomUUID();
+		this.title = title;
+		this.author = author;
+		this.pages = pages;
+		this.isRead = isRead;
+	}
+
+	toggleIsRead() {
+		this.isRead = !this.isRead;
+	}
+};
+
+class Library {
+	constructor() {
+		this.books = [];
+	}
+
+	get allBooks() {
+		return this.books;
+	}
+
+	addBook(bookData) {
+		const book = new Book(bookData);
+		this.books.push(book);
+		return book;
+	}
+
+	removeBook(id) {
+		const index = this.books.findIndex(book => book.id === id);
+
+		if (index === -1) {
+			return;
+		}
+
+		this.books.splice(index, 1);
+	}
+
+	findBook(id) {
+		return this.books.find(book => book.id === id);
+	}
+
+	toggleReadStatus(id) {
+		const book = this.findBook(id);
+
+		if (book) {
+			return book.toggleIsRead();
+		}
+	}
+};
+
 const modal = document.querySelector('.js-modal');
 const form = document.querySelector('.js-form');
 const bookContainer = document.querySelector('.js-books');
@@ -8,7 +60,7 @@ const isReadCheckbox = document.querySelector('#read-status');
 const addBookButton = document.querySelector('.js-add-book');
 const cancelButton = document.querySelector('.js-cancel');
 
-const bookLibrary = [];
+const library = new Library();
 
 const getBookData = () => {
 	return {
@@ -38,7 +90,7 @@ const handleFormSubmit = (event) => {
 	event.preventDefault();
 
 	const bookData = getBookData();
-	addBook(bookData);
+	library.addBook(bookData);
 	updateDisplay();
 
 	form.reset();
@@ -52,10 +104,12 @@ const handleCardActions = (event) => {
 		return;
 	}
 
+	const bookId = card.dataset.bookId;
+
 	if (event.target.closest('.js-status')) {
-		toggleReadStatus(card);
+		library.toggleReadStatus(bookId);
 	} else if (event.target.closest('.js-remove')) {
-		removeBook(card);
+		library.removeBook(bookId);
 	}
 
 	updateDisplay();
@@ -66,47 +120,6 @@ addBookButton.addEventListener('click', openModal);
 cancelButton.addEventListener('click', closeModal);
 modal.addEventListener('click', handleModalOutsideClick);
 form.addEventListener('submit', handleFormSubmit);
-
-function Book({title, author, pages, isRead}) {
-	this.id = crypto.randomUUID();
-	this.title = title;
-	this.author = author;
-	this.pages = pages;
-	this.isRead = isRead;
-}
-
-Book.prototype.toggleIsRead = function () {
-	this.isRead = !this.isRead;
-	console.log(this.isRead);
-}
-
-function addBook(bookData) {
-	const book = new Book(bookData);
-	bookLibrary.push(book);
-}
-
-function removeBook(card) {
-	const id = card.dataset.bookId;
-	const index = bookLibrary.findIndex(book => book.id === id);
-
-	if (index === -1) {
-		return;
-	}
-
-	bookLibrary.splice(index, 1);
-}
-
-function toggleReadStatus(card) {
-	const id = card.dataset.bookId;
-	const book = bookLibrary.find(book => book.id === id);
-
-	if (!book) {
-		return;
-	}
-
-	book.toggleIsRead();
-}
-
 
 function createElement(tag, className, textContent = '') {
 	const element = document.createElement(tag);
@@ -152,6 +165,6 @@ function createBookCard(book) {
 }
 
 function updateDisplay() {
-	const cards = bookLibrary.map((book) => createBookCard(book));
+	const cards = library.allBooks.map((book) => createBookCard(book));
 	bookContainer.replaceChildren(...cards);
 }
